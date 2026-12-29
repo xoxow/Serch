@@ -1,17 +1,20 @@
 """바이낸스 공개 데이터 수집: 현물 일봉(상폐 포함), USDT 무기한선물 일봉, 펀딩비."""
-import concurrent.futures as cf, io, json, re, sys, time, urllib.request, zipfile, urllib.parse
+import concurrent.futures as cf, io, json, re, sys, threading, time, urllib.parse, zipfile
 from pathlib import Path
-import pandas as pd
+import pandas as pd, requests
 D = Path(__file__).resolve().parent.parent / "data"
 D.mkdir(exist_ok=True)
 API = "https://data-api.binance.vision/api/v3/"
 S3 = "https://s3-ap-northeast-1.amazonaws.com/data.binance.vision"
 
+_tl = threading.local()                        # 스레드마다 연결을 재사용
+
 def get(url, tries=6):
+    if not hasattr(_tl, "s"): _tl.s = requests.Session()
     for i in range(tries):
         try:
-            with urllib.request.urlopen(url, timeout=60) as r:
-                return r.read()
+            r = _tl.s.get(url, timeout=60); r.raise_for_status()
+            return r.content
         except Exception as e:
             if i == tries - 1: raise
             time.sleep(2 ** i)
@@ -30,7 +33,7 @@ def ls(prefix, delim=True):
 def spot(sym):
     rows, start = [], 0
     while True:
-        k = json.loads(get(f"{API}klines?symbol={sym}&interval=1d&startTime={start}&limit=1000"))
+        k = json.loads(get(f"{API}klines?symbol={urllib.parse.quote(sym)}&interval=1d&startTime={start}&limit=1000"))
         rows += k
         if len(k) < 1000: break
         start = k[-1][0] + 1
@@ -45,7 +48,7 @@ def zcsv(key, cols, names):
     d.insert(0, "sym", key.split("/")[5])
     return d
 
-def pool(f, xs, n=24):
+def pool(f, xs, n=48):
     out = []
     with cf.ThreadPoolExecutor(n) as ex:
         for i, r in enumerate(ex.map(f, xs)):
@@ -69,7 +72,7 @@ if __name__ == "__main__":  # python3 fetch.py spot|fund|fut  (셋을 동시에 
     name = sys.argv[1]
     if name == "spot":
         ei = json.loads(get(API + "exchangeInfo"))
-        pool(spot, [s["symbol"] for s in ei["symbols"] if s["quoteAsset"] == "USDT"], 8).to_pickle(D / "spot.pkl")
+        pool(spot, [s["symbol"] for s in ei["symbols"] if s["quoteAsset"] == "USDT"], 16).to_pickle(D / "spot.pkl")
     else:
         futures(name)
     print(name, "done", flush=True)
