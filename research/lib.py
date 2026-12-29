@@ -10,8 +10,9 @@ STABLE = set("USDC BUSD TUSD FDUSD USDP PAX USDS USDSB SUSD UST USTC DAI AEUR EU
              "XUSD USD1 USDE BFUSD PAXG XAUT WBTC WBETH BNSOL USDD GUSD LUSD FRAX PYUSD RLUSD U VAI WBNB BTCST BULL BEAR".split())
 bad = lambda s: (b := s[:-4]) in STABLE or bool(re.search(r".(UP|DOWN|BULL|BEAR)$", b) and b not in ("JUP", "SYRUP"))
 
-def panel(kind="spot", hold=False):
+def panel(kind="spot", hold=None):
     """날짜×종목 패널 dict. hold=False면 봉인 구간을 아예 읽지 않는다."""
+    hold = os.environ.get("HOLD") == "1" if hold is None else hold   # HOLD=1 일 때만 봉인 해제
     cache = D / f"panel_{kind}_{'full' if hold else 'sealed'}.pkl"
     if cache.exists(): return pd.read_pickle(cache)
     d = pd.read_pickle(D / f"{kind}.pkl")

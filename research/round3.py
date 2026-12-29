@@ -15,7 +15,7 @@ def c8(P, N, k, n):
         sz[new] = np.minimum(.10, .01 / (k * a[t][new] / c[t][new])); W[t] = sz * on
         g = W[t].sum(); W[t] /= max(1, g)
     return pd.DataFrame(W, C.index, C.columns)
-def multi(hold=False):
+def multi(hold=None):
     """BTC·ETH(바이낸스) + QQQ·GLD(야후, 배당조정)를 한 패널로."""
     P = lib.panel("spot", hold); out = {k: P[k][[B, E]].copy() for k in ("o", "c", "R")}; end = P["c"].index[-1]
     for s in ("QQQ", "GLD"):
@@ -29,7 +29,7 @@ def multi(hold=False):
         # 거래일 기준 신호·변동성, 이후 달력일로 확장
         out[s] = dict(sig=ens(d.a.to_frame(s))[s], vol=avol(d.a.to_frame(s), 252)[s], o=o)
     return out, P["c"].index
-def c9(assets, T, hold=False, cap=1.0, lag=0):
+def c9(assets, T, hold=None, cap=1.0, lag=0):
     M, idx = multi(hold); sig, vol, R, O = {}, {}, {}, {}
     for s in assets:
         if s in (B, E): sig[s], vol[s], R[s], O[s] = ens(M["c"][[s]])[s], avol(M["c"][[s]])[s], M["R"][s], M["o"][s]
