@@ -20,3 +20,7 @@ HOLD=1 python3 final.py     # 봉인 구간
 python3 signal_today.py 1000000   # C7의 오늘 목표비중 (주문은 내지 않음)
 ```
 재실행하면 `trials.csv`에 줄이 추가된다(중복은 DSR 계산에서 제거).
+
+## C7 모의 기록 (자동)
+`.github/workflows/paper.yml`이 매일 00:17 UTC(09:17 KST)에 `research/paper.py`를 실행해 `paper/ledger.csv`에 한 줄을 추가하고 `paper/SUMMARY.md`를 갱신한다.
+첫 신호일은 2026-12-28. 기록 중에는 규칙을 바꾸지 않으며, 바꾸면 새 기록으로 다시 시작한다. 예약 실행은 기본 브랜치에 있을 때만 작동한다.

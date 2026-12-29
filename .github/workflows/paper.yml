@@ -1,0 +1,30 @@
+name: C7 paper ledger
+on:
+  schedule:
+    - cron: "17 0 * * *"      # 일봉 마감(00:00 UTC = 09:00 KST) 직후
+    - cron: "17 6 * * *"      # 첫 실행 실패·누락 대비. 이미 기록했으면 아무것도 안 함
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/paper.yml", "research/paper.py", "research/signal_today.py"]
+permissions:
+  contents: write
+concurrency:
+  group: paper-ledger
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy pandas
+      - run: python research/paper.py
+      - run: |
+          git add paper
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "모의 기록 $(date -u +%F)"
+          git pull -q --rebase && git push -q
