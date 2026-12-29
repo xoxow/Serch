@@ -44,6 +44,7 @@ def main():
         r = step((rows + new)[-1] if rows or new else None, d, O, C)
         r |= dict(recorded_at=now.strftime("%Y-%m-%dT%H:%MZ"), late=int(d + pd.Timedelta(days=1) != today)); new.append(r)
     if not new: print("새로 기록할 날 없음"); return
+    OUT.mkdir(exist_ok=True)
     with open(L, "a", newline="") as f:
         w = csv.DictWriter(f, COLS, lineterminator="\n")
         if not rows: w.writeheader()
